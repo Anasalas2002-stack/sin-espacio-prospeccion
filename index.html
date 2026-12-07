@@ -64,6 +64,13 @@ nav button.on{color:var(--fg);background:#1b1b1a}
 .stat div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
 .stat b{display:block;font-family:var(--serif);font-weight:400;font-size:28px}
 .stat span{font-size:12px;color:var(--mut)}
+.bus{width:100%;font:400 16px var(--sans);background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 12px}
+.pf{display:grid;grid-template-columns:92px 1fr;gap:8px 10px;margin:12px 0 0;font-size:14px}
+.pf dt{color:var(--mut);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.pf dd{margin:0;line-height:1.45;word-break:break-word}
+.pf a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut)}
+.nota{margin:10px 0 0;word-break:normal}
+.perfil[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -157,7 +164,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
   }
 
-  const cel = (l) => (l.tels || []).find((t) => /^3\d{9}$/.test(t));
+  const cel = (l) => (l.cels || [])[0] || (l.tels || []).find((t) => /^3\d{9}$/.test(t));
   function mailto(l, tipo) {
     const a = tipo === 'envio' ? l.asunto : fill(D.seguimiento.asunto, l);
     const c = tipo === 'envio' ? l.cuerpo : fill(D.seguimiento.cuerpo, l);
@@ -236,14 +243,45 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     });
 
     const vl = $('#v-leads'); vl.replaceChildren();
-    D.leads.forEach((l) => {
-      const s = st[l.id] || {};
-      const c = document.createElement('div'); c.className = 'card';
-      const e = document.createElement('div'); e.className = 'emp'; e.textContent = l.empresa;
-      const m = document.createElement('div'); m.className = 'meta';
-      m.textContent = (s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado el ' + larga(s.envio).toLowerCase() : 'Correo el ' + larga(l.fecha).toLowerCase()) + ' · ' + l.para;
-      c.append(e, m); vl.append(c);
-    });
+    const bus = document.createElement('input'); bus.className = 'bus'; bus.type = 'search'; bus.placeholder = 'Buscar empresa o contacto'; bus.value = filtro;
+    bus.oninput = () => { filtro = bus.value; document.querySelectorAll('.perfil').forEach((c) => c.hidden = !c.dataset.q.includes(filtro.toLowerCase())); };
+    vl.append(bus);
+    D.leads.forEach((l) => vl.append(perfil(l)));
+  }
+
+  let filtro = '';
+  const fmtTel = (t) => t.length === 10 ? t.slice(0, 3) + ' ' + t.slice(3, 6) + ' ' + t.slice(6) : t;
+  function perfil(l) {
+    const s = st[l.id] || {};
+    const c = document.createElement('div'); c.className = 'card perfil';
+    c.dataset.q = (l.empresa + ' ' + (l.contacto || '') + ' ' + l.nombre).toLowerCase();
+    c.hidden = !!filtro && !c.dataset.q.includes(filtro.toLowerCase());
+    const r = document.createElement('div'); r.className = 'row';
+    const n = document.createElement('span'); n.className = 'tipo'; n.textContent = '#' + l.id;
+    const es = document.createElement('span'); es.className = 'meta';
+    es.textContent = s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado' : 'Correo el ' + larga(l.fecha).toLowerCase();
+    r.append(n, es);
+    const e = document.createElement('div'); e.className = 'emp'; e.textContent = l.empresa;
+    const dl = document.createElement('dl'); dl.className = 'pf';
+    const campo = (k, nodos) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); [].concat(nodos).forEach((x, i) => { if (i) dd.append(document.createElement('br')); dd.append(x); }); dl.append(dt, dd); };
+    const a = (txt, href) => { const x = document.createElement('a'); x.textContent = txt; x.href = href; if (/^https/.test(href)) { x.target = '_blank'; x.rel = 'noopener'; } return x; };
+    const t = (txt) => document.createTextNode(txt);
+    campo('Contacto', [t(l.contacto || l.nombre), t((l.cargo || '') + (l.ciudad ? ' · ' + l.ciudad : ''))]);
+    campo('Página web', a(l.web.replace(/^https?:\/\/(www\.)?/, ''), l.web));
+    campo('Correo', a(l.para, 'mailto:' + l.para));
+    const cels = l.cels || [];
+    campo('Celular', cels.length ? cels.map((k) => a(fmtTel(k), 'tel:+57' + k)) : t('No encontrado'));
+    if ((l.fijos || []).length) campo('Fijo', l.fijos.map((k) => a(k, 'tel:' + k)));
+    campo('3 ejemplos', (l.ejemplos || []).map((u) => a(u.replace(/^https:\/\//, ''), u)));
+    c.append(r, e, dl);
+    if (l.notaPerfil) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.notaPerfil; c.append(p); }
+    const bt = document.createElement('div'); bt.className = 'btns';
+    const b = (txt, href, pri) => { const x = a(txt, href); x.className = 'btn' + (pri ? ' pri' : ''); bt.append(x); };
+    b('Correo', mailto(l, s.envio ? 'seguimiento' : 'envio'), true);
+    if (cels[0]) { b('WhatsApp', 'https://wa.me/57' + cels[0] + '?text=' + encodeURIComponent(fill(D.whatsapp, l))); b('Llamar', 'tel:+57' + cels[0]); }
+    else if ((l.fijos || [])[0]) b('Llamar', 'tel:' + l.fijos[0]);
+    c.append(bt);
+    return c;
   }
 
   function ver(n) {
