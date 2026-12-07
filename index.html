@@ -156,6 +156,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     D.leads.forEach((l) => {
       const s = st[l.id] || {};
       const envio = s.envio || l.fecha;
+      if (l.descartado) { out.push({l, tipo: 'envio', fecha: s.envio || l.fecha, done: true}); return; }
       out.push({l, tipo: 'envio', fecha: s.envio || l.fecha, done: !!s.envio});
       if (s.respondio) return;
       out.push({l, tipo: 'seguimiento', fecha: s.seguimiento || sumar(envio, 3), done: !!s.seguimiento});
@@ -219,7 +220,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     $('#ttl').textContent = dia === HOY ? 'Hoy' : larga(dia);
     $('#sub').textContent = dia === HOY ? larga(HOY) : 'Próximo día con tareas';
     const stt = $('#stat'); stt.replaceChildren();
-    [['Correos enviados', T.filter((t) => t.tipo === 'envio' && t.done).length + ' / ' + D.leads.length], ['Pendientes hoy', hoyT.filter((t) => !t.done).length + atras.length], ['Respondieron', Object.values(st).filter((s) => s.respondio).length]].forEach(([a, b]) => { const d = document.createElement('div'); const x = document.createElement('b'); x.textContent = b; const y = document.createElement('span'); y.textContent = a; d.append(x, y); stt.append(d); });
+    [['Correos enviados', T.filter((t) => t.tipo === 'envio' && t.done).length + ' / ' + D.leads.length], ['Pendientes hoy', hoyT.filter((t) => !t.done).length + atras.length], ['Respondieron', D.leads.filter((l) => l.descartado || (st[l.id] || {}).respondio).length]].forEach(([a, b]) => { const d = document.createElement('div'); const x = document.createElement('b'); x.textContent = b; const y = document.createElement('span'); y.textContent = a; d.append(x, y); stt.append(d); });
 
     const v = $('#v-hoy'); v.replaceChildren();
     if (dia >= PAUSA[0] && dia <= PAUSA[1]) { const p = document.createElement('div'); p.className = 'pausa'; p.textContent = 'Pausa de fin de año: no se prospecta. Se retoma el lunes 18 de enero.'; v.append(p); }
@@ -259,7 +260,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     const r = document.createElement('div'); r.className = 'row';
     const n = document.createElement('span'); n.className = 'tipo'; n.textContent = '#' + l.id;
     const es = document.createElement('span'); es.className = 'meta';
-    es.textContent = s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado' : 'Correo el ' + larga(l.fecha).toLowerCase();
+    es.textContent = l.descartado ? 'No interesado' : s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado' : 'Correo el ' + larga(l.fecha).toLowerCase();
     r.append(n, es);
     const e = document.createElement('div'); e.className = 'emp'; e.textContent = l.empresa;
     const dl = document.createElement('dl'); dl.className = 'pf';
@@ -274,6 +275,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     if ((l.fijos || []).length) campo('Fijo', l.fijos.map((k) => a(k, 'tel:' + k)));
     campo('3 ejemplos', (l.ejemplos || []).map((u) => a(u.replace(/^https:\/\//, ''), u)));
     c.append(r, e, dl);
+    if (l.motivo) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.motivo + ' Ya no se programan seguimientos ni llamadas.'; c.append(p); }
     if (l.notaPerfil) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.notaPerfil; c.append(p); }
     const bt = document.createElement('div'); bt.className = 'btns';
     const b = (txt, href, pri) => { const x = a(txt, href); x.className = 'btn' + (pri ? ' pri' : ''); bt.append(x); };
