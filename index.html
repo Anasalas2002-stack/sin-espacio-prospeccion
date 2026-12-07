@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prospección">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Sin Espacio · Prospección</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--fg:#f4f4f0;--mut:#8a8a85;--line:#2a2a28;--card:#141413;--ok:#7bd88f;--mono:'Space Mono',ui-monospace,monospace;--sans:'Space Grotesk',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+header{padding:20px 18px 8px}
+.logo{font-family:var(--mono);font-size:13px;letter-spacing:.02em;color:var(--mut)}
+.logo b{color:var(--fg);font-weight:400}
+h1{font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;margin:10px 0 4px}
+h1 i{font-style:italic}
+.sub{color:var(--mut);font-size:14px;margin:0}
+main{padding:8px 14px}
+.view{display:none}.view.on{display:block}
+.day{font-family:var(--mono);font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:22px 4px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card.done{opacity:.45}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.tipo{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tipo.envio{border-color:var(--fg)}
+.emp{font-size:17px;font-weight:500;margin:8px 0 2px}
+.meta{color:var(--mut);font-size:13px;word-break:break-all}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--fg);font:500 14px var(--sans);border-radius:10px;padding:10px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:active{transform:scale(.98)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px;color:var(--mut)}
+.chk input{width:22px;height:22px;accent-color:var(--fg)}
+details{margin-top:10px}
+summary{color:var(--mut);font-size:13px;cursor:pointer}
+pre{white-space:pre-wrap;font:14px/1.45 var(--sans);background:#0f0f0e;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 0}
+.empty{color:var(--mut);padding:24px 4px;font-size:15px;line-height:1.5}
+.pausa{border:1px dashed var(--line);border-radius:14px;padding:14px;color:var(--mut);font-size:14px;line-height:1.5;margin:10px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(10,10,10,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:var(--mut);font:500 13px var(--sans);padding:8px 4px;border-radius:10px}
+nav button.on{color:var(--fg);background:#1b1b1a}
+.cal{display:flex;flex-direction:column;gap:6px}
+.cd{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.cd .f{font-size:15px}
+.cd .c{font-family:var(--mono);font-size:12px;color:var(--mut)}
+.cd.hoy{border-color:var(--fg)}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:28px;gap:14px;z-index:10}
+#lock input{font:400 28px var(--mono);letter-spacing:.4em;text-align:center;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:14px}
+#lock .err{color:#ff8a80;font-size:14px;min-height:1.2em}
+.note{color:var(--mut);font-size:13px;line-height:1.5;margin:12px 4px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.stat{display:flex;gap:8px;margin:14px 4px 0}
+.stat div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-family:var(--serif);font-weight:400;font-size:28px}
+.stat span{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="lock">
+  <div class="logo"><b>sin</b>_espacio</div>
+  <h1>Prospección</h1>
+  <p class="sub">Escribe tu PIN de 6 dígitos.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="PIN">
+  <label class="chk"><input id="rec" type="checkbox" checked> Recordar en este celular</label>
+  <button class="btn pri" id="go">Entrar</button>
+  <div class="err" id="err"></div>
+</div>
+
+<header>
+  <div class="logo"><b>sin</b>_espacio · prospección</div>
+  <h1 id="ttl">Hoy</h1>
+  <p class="sub" id="sub"></p>
+  <div class="stat" id="stat"></div>
+</header>
+
+<main>
+  <section class="view on" id="v-hoy"></section>
+  <section class="view" id="v-cal"><div class="cal" id="cal"></div><p class="note">Del 16 de diciembre al 15 de enero no se prospecta. Se retoma el lunes 18 de enero. Festivos: 8 y 25 de diciembre, 1 y 11 de enero.</p></section>
+  <section class="view" id="v-leads"></section>
+  <section class="view" id="v-avisos">
+    <div class="card">
+      <div class="emp">Recordatorios</div>
+      <p class="meta" style="word-break:normal">Los recordatorios llegan desde tu Google Calendar, a las 8:00 a. m. de cada día con tareas, con un enlace que abre esta app. Así suenan aunque la app esté cerrada.</p>
+      <p class="meta" style="word-break:normal">Además, si activas los avisos, la app te avisa cuando la abras y tengas tareas pendientes.</p>
+      <div class="btns"><button class="btn pri" id="notif">Activar avisos de la app</button></div>
+    </div>
+    <div class="card">
+      <div class="emp">Instalar en el celular</div>
+      <p class="meta" style="word-break:normal">iPhone: abre esta página en Safari, toca Compartir y luego "Agregar a inicio". Android: en Chrome, menú ⋮ y "Instalar app".</p>
+    </div>
+    <div class="card">
+      <div class="emp">Cómo funciona</div>
+      <p class="meta" style="word-break:normal">"Abrir correo" abre tu app de correo con el destinatario, el asunto y el texto listos: revisa que salga desde sinespaciods@gmail.com y envía. "WhatsApp" abre el chat con el mensaje escrito. Al marcar una tarea como hecha, el seguimiento y la llamada se programan solos desde ese día. Lo que marcas se guarda en este celular.</p>
+      <div class="btns"><button class="btn" id="salir">Bloquear con PIN</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="hoy" class="on">Hoy</button>
+  <button data-v="cal">Calendario</button>
+  <button data-v="leads">Leads</button>
+  <button data-v="avisos">Avisos</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const FEST = ['2026-12-08', '2026-12-25', '2027-01-01', '2027-01-11'];
+  const PAUSA = ['2026-12-16', '2027-01-15'];
+  const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const TIPO = {envio: 'Correo', seguimiento: 'Seguimiento', llamada: 'WhatsApp o llamada'};
+  const $ = (s) => document.querySelector(s);
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const HOY = iso(new Date());
+  const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const habil = (s) => { const w = pd(s).getDay(); return w !== 0 && w !== 6 && !FEST.includes(s) && !(s >= PAUSA[0] && s <= PAUSA[1]); };
+  const sumar = (s, n) => { const d = pd(s); while (n > 0) { d.setDate(d.getDate() + 1); if (habil(iso(d))) n--; } return iso(d); };
+  const larga = (s) => { const d = pd(s); return DOW[d.getDay()].replace(/^./, (c) => c.toUpperCase()) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()]; };
+  const fill = (t, l) => t.replace(/\{(\w+)\}/g, (_, k) => l[k] ?? '');
+  const st = JSON.parse(localStorage.getItem('se-hecho') || '{}');
+  const save = () => localStorage.setItem('se-hecho', JSON.stringify(st));
+  let D = null;
+
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function abrir(pin) {
+    const enc = await (await fetch('/data.enc.json', {cache: 'no-cache'})).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(enc.iv)}, key, b64(enc.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+
+  function tareas() {
+    const out = [];
+    D.leads.forEach((l) => {
+      const s = st[l.id] || {};
+      const envio = s.envio || l.fecha;
+      out.push({l, tipo: 'envio', fecha: s.envio || l.fecha, done: !!s.envio});
+      if (s.respondio) return;
+      out.push({l, tipo: 'seguimiento', fecha: s.seguimiento || sumar(envio, 3), done: !!s.seguimiento});
+      out.push({l, tipo: 'llamada', fecha: s.llamada || sumar(envio, 6), done: !!s.llamada});
+    });
+    return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  }
+
+  const cel = (l) => (l.tels || []).find((t) => /^3\d{9}$/.test(t));
+  function mailto(l, tipo) {
+    const a = tipo === 'envio' ? l.asunto : fill(D.seguimiento.asunto, l);
+    const c = tipo === 'envio' ? l.cuerpo : fill(D.seguimiento.cuerpo, l);
+    return 'mailto:' + encodeURIComponent(l.para) + '?subject=' + encodeURIComponent(a) + '&body=' + encodeURIComponent(c);
+  }
+
+  function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1600); }
+
+  function tarjeta(t) {
+    const {l, tipo} = t;
+    const c = document.createElement('div'); c.className = 'card' + (t.done ? ' done' : '');
+    const r = document.createElement('div'); r.className = 'row';
+    const tg = document.createElement('span'); tg.className = 'tipo ' + tipo; tg.textContent = TIPO[tipo];
+    const w = document.createElement('a'); w.className = 'meta'; w.href = l.web; w.target = '_blank'; w.rel = 'noopener'; w.textContent = l.web.replace(/^https?:\/\/(www\.)?/, '');
+    r.append(tg, w);
+    const e = document.createElement('div'); e.className = 'emp'; e.textContent = l.empresa;
+    const m = document.createElement('div'); m.className = 'meta'; m.textContent = l.nombre + ' · ' + l.para;
+    const bt = document.createElement('div'); bt.className = 'btns';
+    const btn = (txt, href, pri) => { const a = document.createElement('a'); a.className = 'btn' + (pri ? ' pri' : ''); a.textContent = txt; a.href = href; if (/^https/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } bt.append(a); return a; };
+    if (tipo !== 'llamada') btn('Abrir correo', mailto(l, tipo), true);
+    const k = cel(l);
+    if (k && tipo === 'llamada') btn('WhatsApp', 'https://wa.me/57' + k + '?text=' + encodeURIComponent(fill(D.whatsapp, l)), tipo === 'llamada');
+    if (tipo === 'llamada' && l.tels && l.tels[0]) btn('Llamar', 'tel:' + (k || l.tels[0]));
+    const cp = document.createElement('button'); cp.className = 'btn'; cp.textContent = 'Copiar texto';
+    cp.onclick = () => { const txt = tipo === 'envio' ? l.cuerpo : tipo === 'seguimiento' ? fill(D.seguimiento.cuerpo, l) : fill(D.whatsapp, l); navigator.clipboard.writeText(txt).then(() => toast('Texto copiado')); };
+    bt.append(cp);
+    const ch = document.createElement('label'); ch.className = 'chk';
+    const ip = document.createElement('input'); ip.type = 'checkbox'; ip.checked = t.done;
+    ip.onchange = () => { st[l.id] = st[l.id] || {}; if (ip.checked) st[l.id][tipo] = HOY; else delete st[l.id][tipo]; save(); pintar(); toast(ip.checked ? 'Hecho' : 'Pendiente'); };
+    ch.append(ip, document.createTextNode(tipo === 'envio' ? 'Enviado' : 'Hecho'));
+    const rp = document.createElement('label'); rp.className = 'chk';
+    const ir = document.createElement('input'); ir.type = 'checkbox'; ir.checked = !!(st[l.id] || {}).respondio;
+    ir.onchange = () => { st[l.id] = st[l.id] || {}; st[l.id].respondio = ir.checked ? HOY : undefined; save(); pintar(); };
+    rp.append(ir, document.createTextNode('Respondió (deja de programar)'));
+    c.append(r, e, m, bt, ch, rp);
+    if (tipo !== 'llamada') {
+      const d = document.createElement('details'); const s = document.createElement('summary'); s.textContent = 'Ver el correo';
+      const p = document.createElement('pre'); p.textContent = 'Asunto: ' + (tipo === 'envio' ? l.asunto : fill(D.seguimiento.asunto, l)) + '\n\n' + (tipo === 'envio' ? l.cuerpo : fill(D.seguimiento.cuerpo, l));
+      d.append(s, p); c.append(d);
+    }
+    return c;
+  }
+
+  let diaSel = null;
+  function pintar() {
+    const T = tareas();
+    const pend = T.filter((t) => !t.done);
+    const hoyT = T.filter((t) => t.fecha === HOY);
+    const atras = pend.filter((t) => t.fecha < HOY);
+    const prox = pend.find((t) => t.fecha > HOY);
+    const dia = diaSel || (hoyT.length || atras.length ? HOY : (prox ? prox.fecha : HOY));
+    $('#ttl').textContent = dia === HOY ? 'Hoy' : larga(dia);
+    $('#sub').textContent = dia === HOY ? larga(HOY) : 'Próximo día con tareas';
+    const stt = $('#stat'); stt.replaceChildren();
+    [['Correos enviados', T.filter((t) => t.tipo === 'envio' && t.done).length + ' / ' + D.leads.length], ['Pendientes hoy', hoyT.filter((t) => !t.done).length + atras.length], ['Respondieron', Object.values(st).filter((s) => s.respondio).length]].forEach(([a, b]) => { const d = document.createElement('div'); const x = document.createElement('b'); x.textContent = b; const y = document.createElement('span'); y.textContent = a; d.append(x, y); stt.append(d); });
+
+    const v = $('#v-hoy'); v.replaceChildren();
+    if (dia >= PAUSA[0] && dia <= PAUSA[1]) { const p = document.createElement('div'); p.className = 'pausa'; p.textContent = 'Pausa de fin de año: no se prospecta. Se retoma el lunes 18 de enero.'; v.append(p); }
+    if (dia === HOY && atras.length) { const h = document.createElement('div'); h.className = 'day'; h.textContent = 'Atrasadas'; v.append(h); atras.forEach((t) => v.append(tarjeta(t))); }
+    const del = T.filter((t) => t.fecha === dia);
+    ['envio', 'seguimiento', 'llamada'].forEach((tp) => {
+      const g = del.filter((t) => t.tipo === tp); if (!g.length) return;
+      const h = document.createElement('div'); h.className = 'day'; h.textContent = TIPO[tp] + ' · ' + g.filter((t) => !t.done).length + ' pendientes'; v.append(h);
+      g.forEach((t) => v.append(tarjeta(t)));
+    });
+    if (!del.length && !atras.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = prox ? 'Nada para hoy. Lo próximo es el ' + larga(prox.fecha).toLowerCase() + '.' : 'No hay tareas pendientes.'; v.append(p); }
+
+    const cal = $('#cal'); cal.replaceChildren();
+    const by = {}; T.forEach((t) => { (by[t.fecha] = by[t.fecha] || {n: 0, p: 0}); by[t.fecha].n++; if (!t.done) by[t.fecha].p++; });
+    Object.keys(by).sort().forEach((f) => {
+      const d = document.createElement('div'); d.className = 'cd' + (f === HOY ? ' hoy' : '');
+      const a = document.createElement('span'); a.className = 'f'; a.textContent = larga(f);
+      const b = document.createElement('span'); b.className = 'c'; b.textContent = by[f].p + ' pendientes · ' + by[f].n;
+      d.append(a, b); d.onclick = () => { diaSel = f; ver('hoy'); pintar(); };
+      cal.append(d);
+    });
+
+    const vl = $('#v-leads'); vl.replaceChildren();
+    D.leads.forEach((l) => {
+      const s = st[l.id] || {};
+      const c = document.createElement('div'); c.className = 'card';
+      const e = document.createElement('div'); e.className = 'emp'; e.textContent = l.empresa;
+      const m = document.createElement('div'); m.className = 'meta';
+      m.textContent = (s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado el ' + larga(s.envio).toLowerCase() : 'Correo el ' + larga(l.fecha).toLowerCase()) + ' · ' + l.para;
+      c.append(e, m); vl.append(c);
+    });
+  }
+
+  function ver(n) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + n));
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === n));
+    if (n !== 'hoy') diaSel = null;
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { if (b.dataset.v === 'hoy') diaSel = null; ver(b.dataset.v); pintar(); });
+
+  async function avisar() {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !D) return;
+    const n = tareas().filter((t) => !t.done && t.fecha <= HOY).length;
+    if (!n) return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const opts = {body: 'Tienes ' + n + ' tareas de prospección para hoy.', icon: '/icon-192.png', tag: 'se-hoy'};
+    if (reg) reg.showNotification('Sin Espacio', opts); else new Notification('Sin Espacio', opts);
+  }
+  $('#notif').onclick = async () => { if (!('Notification' in window)) { toast('Este navegador no permite avisos'); return; } const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Avisos activados' : 'Avisos no activados'); avisar(); };
+  $('#salir').onclick = () => { localStorage.removeItem('se-pin'); location.reload(); };
+
+  async function entrar(pin, recordar) {
+    try {
+      D = await abrir(pin);
+      if (recordar) localStorage.setItem('se-pin', pin);
+      $('#lock').remove(); pintar(); avisar();
+    } catch (e) { $('#err').textContent = 'PIN incorrecto o sin conexión.'; localStorage.removeItem('se-pin'); }
+  }
+  $('#go').onclick = () => entrar($('#pin').value.trim(), $('#rec').checked);
+  $('#pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#go').click(); });
+  const guardado = localStorage.getItem('se-pin');
+  if (guardado) entrar(guardado, true);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', {scope: '/'});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && D) { pintar(); } });
+})();
+</script>
+</body>
+</html>
