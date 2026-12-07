@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prospección">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>Sin Espacio · Prospección</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -137,7 +137,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
 
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   async function abrir(pin) {
-    const enc = await (await fetch('/data.enc.json', {cache: 'no-cache'})).json();
+    const enc = await (await fetch('./data.enc.json', {cache: 'no-cache'})).json();
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
     const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(enc.iv)}, key, b64(enc.ct));
@@ -259,7 +259,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     const n = tareas().filter((t) => !t.done && t.fecha <= HOY).length;
     if (!n) return;
     const reg = await navigator.serviceWorker?.getRegistration();
-    const opts = {body: 'Tienes ' + n + ' tareas de prospección para hoy.', icon: '/icon-192.png', tag: 'se-hoy'};
+    const opts = {body: 'Tienes ' + n + ' tareas de prospección para hoy.', icon: './icon-192.png', tag: 'se-hoy'};
     if (reg) reg.showNotification('Sin Espacio', opts); else new Notification('Sin Espacio', opts);
   }
   $('#notif').onclick = async () => { if (!('Notification' in window)) { toast('Este navegador no permite avisos'); return; } const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Avisos activados' : 'Avisos no activados'); avisar(); };
@@ -276,7 +276,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
   $('#pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#go').click(); });
   const guardado = localStorage.getItem('se-pin');
   if (guardado) entrar(guardado, true);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', {scope: '/'});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', {scope: './'});
   document.addEventListener('visibilitychange', () => { if (!document.hidden && D) { pintar(); } });
 })();
 </script>
