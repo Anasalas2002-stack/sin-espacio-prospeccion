@@ -128,7 +128,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
   const PAUSA = ['2026-12-16', '2027-01-15'];
   const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-  const TIPO = {envio: 'Correo', seguimiento: 'Seguimiento', llamada: 'WhatsApp o llamada'};
+  const TIPO = {envio: 'Correo', seguimiento: 'Seguimiento', llamada: 'WhatsApp o llamada', retomar: 'Retomar contacto'};
   const $ = (s) => document.querySelector(s);
   const pad = (n) => String(n).padStart(2, '0');
   const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -158,6 +158,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
       const envio = s.envio || l.fecha;
       if (l.descartado) { out.push({l, tipo: 'envio', fecha: s.envio || l.fecha, done: true}); return; }
       out.push({l, tipo: 'envio', fecha: s.envio || l.fecha, done: !!s.envio});
+      if (l.retomar) { out.push({l, tipo: 'retomar', fecha: s.retomar || l.retomar.fecha, done: !!s.retomar}); return; }
       if (s.respondio) return;
       out.push({l, tipo: 'seguimiento', fecha: s.seguimiento || sumar(envio, 3), done: !!s.seguimiento});
       out.push({l, tipo: 'llamada', fecha: s.llamada || sumar(envio, 6), done: !!s.llamada});
@@ -185,12 +186,14 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     const m = document.createElement('div'); m.className = 'meta'; m.textContent = l.nombre + ' · ' + l.para;
     const bt = document.createElement('div'); bt.className = 'btns';
     const btn = (txt, href, pri) => { const a = document.createElement('a'); a.className = 'btn' + (pri ? ' pri' : ''); a.textContent = txt; a.href = href; if (/^https/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } bt.append(a); return a; };
-    if (tipo !== 'llamada') btn('Abrir correo', mailto(l, tipo), true);
+    const wa = tipo === 'retomar' ? l.retomar.msg : fill(D.whatsapp, l);
+    const nt = document.createElement('p'); nt.className = 'meta nota'; if (tipo === 'retomar') nt.textContent = l.retomar.nota;
+    if (tipo !== 'llamada' && tipo !== 'retomar') btn('Abrir correo', mailto(l, tipo), true);
     const k = cel(l);
-    if (k && tipo === 'llamada') btn('WhatsApp', 'https://wa.me/57' + k + '?text=' + encodeURIComponent(fill(D.whatsapp, l)), tipo === 'llamada');
+    if (k && (tipo === 'llamada' || tipo === 'retomar')) btn('WhatsApp', 'https://wa.me/57' + k + '?text=' + encodeURIComponent(wa), true);
     if (tipo === 'llamada' && l.tels && l.tels[0]) btn('Llamar', 'tel:' + (k || l.tels[0]));
     const cp = document.createElement('button'); cp.className = 'btn'; cp.textContent = 'Copiar texto';
-    cp.onclick = () => { const txt = tipo === 'envio' ? l.cuerpo : tipo === 'seguimiento' ? fill(D.seguimiento.cuerpo, l) : fill(D.whatsapp, l); navigator.clipboard.writeText(txt).then(() => toast('Texto copiado')); };
+    cp.onclick = () => { const txt = tipo === 'envio' ? l.cuerpo : tipo === 'seguimiento' ? fill(D.seguimiento.cuerpo, l) : wa; navigator.clipboard.writeText(txt).then(() => toast('Texto copiado')); };
     bt.append(cp);
     const ch = document.createElement('label'); ch.className = 'chk';
     const ip = document.createElement('input'); ip.type = 'checkbox'; ip.checked = t.done;
@@ -200,7 +203,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     const ir = document.createElement('input'); ir.type = 'checkbox'; ir.checked = !!(st[l.id] || {}).respondio;
     ir.onchange = () => { st[l.id] = st[l.id] || {}; st[l.id].respondio = ir.checked ? HOY : undefined; save(); pintar(); };
     rp.append(ir, document.createTextNode('Respondió (deja de programar)'));
-    c.append(r, e, m, bt, ch, rp);
+    c.append(r, e, m); if (nt.textContent) c.append(nt); c.append(bt, ch, rp);
     if (tipo !== 'llamada') {
       const d = document.createElement('details'); const s = document.createElement('summary'); s.textContent = 'Ver el correo';
       const p = document.createElement('pre'); p.textContent = 'Asunto: ' + (tipo === 'envio' ? l.asunto : fill(D.seguimiento.asunto, l)) + '\n\n' + (tipo === 'envio' ? l.cuerpo : fill(D.seguimiento.cuerpo, l));
@@ -220,13 +223,13 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     $('#ttl').textContent = dia === HOY ? 'Hoy' : larga(dia);
     $('#sub').textContent = dia === HOY ? larga(HOY) : 'Próximo día con tareas';
     const stt = $('#stat'); stt.replaceChildren();
-    [['Correos enviados', T.filter((t) => t.tipo === 'envio' && t.done).length + ' / ' + D.leads.length], ['Pendientes hoy', hoyT.filter((t) => !t.done).length + atras.length], ['Respondieron', D.leads.filter((l) => l.descartado || (st[l.id] || {}).respondio).length]].forEach(([a, b]) => { const d = document.createElement('div'); const x = document.createElement('b'); x.textContent = b; const y = document.createElement('span'); y.textContent = a; d.append(x, y); stt.append(d); });
+    [['Correos enviados', T.filter((t) => t.tipo === 'envio' && t.done).length + ' / ' + D.leads.length], ['Pendientes hoy', hoyT.filter((t) => !t.done).length + atras.length], ['Respondieron', D.leads.filter((l) => l.descartado || l.retomar || (st[l.id] || {}).respondio).length]].forEach(([a, b]) => { const d = document.createElement('div'); const x = document.createElement('b'); x.textContent = b; const y = document.createElement('span'); y.textContent = a; d.append(x, y); stt.append(d); });
 
     const v = $('#v-hoy'); v.replaceChildren();
-    if (dia >= PAUSA[0] && dia <= PAUSA[1]) { const p = document.createElement('div'); p.className = 'pausa'; p.textContent = 'Pausa de fin de año: no se prospecta. Se retoma el lunes 18 de enero.'; v.append(p); }
+    if (dia >= PAUSA[0] && dia <= PAUSA[1]) { const p = document.createElement('div'); p.className = 'pausa'; p.textContent = T.some((t) => t.fecha === dia && t.tipo === 'retomar') ? 'Pausa de fin de año: hoy solo lo que acordaste con el cliente.' : 'Pausa de fin de año: no se prospecta. Se retoma el lunes 18 de enero.'; v.append(p); }
     if (dia === HOY && atras.length) { const h = document.createElement('div'); h.className = 'day'; h.textContent = 'Atrasadas'; v.append(h); atras.forEach((t) => v.append(tarjeta(t))); }
     const del = T.filter((t) => t.fecha === dia);
-    ['envio', 'seguimiento', 'llamada'].forEach((tp) => {
+    ['retomar', 'envio', 'seguimiento', 'llamada'].forEach((tp) => {
       const g = del.filter((t) => t.tipo === tp); if (!g.length) return;
       const h = document.createElement('div'); h.className = 'day'; h.textContent = TIPO[tp] + ' · ' + g.filter((t) => !t.done).length + ' pendientes'; v.append(h);
       g.forEach((t) => v.append(tarjeta(t)));
@@ -260,7 +263,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     const r = document.createElement('div'); r.className = 'row';
     const n = document.createElement('span'); n.className = 'tipo'; n.textContent = '#' + l.id;
     const es = document.createElement('span'); es.className = 'meta';
-    es.textContent = l.descartado ? 'No interesado' : s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado' : 'Correo el ' + larga(l.fecha).toLowerCase();
+    es.textContent = l.descartado ? 'No interesado' : l.retomar && !s.retomar ? 'Retomar el ' + larga(l.retomar.fecha).toLowerCase() : s.respondio ? 'Respondió' : s.llamada ? 'Llamada hecha' : s.seguimiento ? 'Seguimiento enviado' : s.envio ? 'Correo enviado' : 'Correo el ' + larga(l.fecha).toLowerCase();
     r.append(n, es);
     const e = document.createElement('div'); e.className = 'emp'; e.textContent = l.empresa;
     const dl = document.createElement('dl'); dl.className = 'pf';
@@ -274,16 +277,18 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     campo('Celular', cels.length ? cels.map((k) => a(fmtTel(k), 'tel:+57' + k)) : t('No encontrado'));
     if ((l.fijos || []).length) campo('Fijo', l.fijos.map((k) => a(k, 'tel:' + k)));
     campo('3 ejemplos', (l.ejemplos || []).map((u) => a(u.replace(/^https:\/\//, ''), u)));
-    if (!l.descartado) campo('WhatsApp', t(fill(D.whatsapp, l)));
+    const waP = l.retomar ? l.retomar.msg : fill(D.whatsapp, l);
+    if (!l.descartado) campo('WhatsApp', t(waP));
     c.append(r, e, dl);
     if (l.motivo) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.motivo + ' Ya no se programan seguimientos ni llamadas.'; c.append(p); }
+    if (l.retomar) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.retomar.nota + ' Sin seguimiento automático.'; c.append(p); }
     if (l.notaPerfil) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.notaPerfil; c.append(p); }
     const bt = document.createElement('div'); bt.className = 'btns';
     const b = (txt, href, pri) => { const x = a(txt, href); x.className = 'btn' + (pri ? ' pri' : ''); bt.append(x); };
     b('Correo', mailto(l, s.envio ? 'seguimiento' : 'envio'), true);
-    if (cels[0]) { b('WhatsApp', 'https://wa.me/57' + cels[0] + '?text=' + encodeURIComponent(fill(D.whatsapp, l))); b('Llamar', 'tel:+57' + cels[0]); }
+    if (cels[0]) { b('WhatsApp', 'https://wa.me/57' + cels[0] + '?text=' + encodeURIComponent(waP)); b('Llamar', 'tel:+57' + cels[0]); }
     else if ((l.fijos || [])[0]) b('Llamar', 'tel:' + l.fijos[0]);
-    if (!l.descartado) { const w = document.createElement('button'); w.className = 'btn'; w.textContent = 'Copiar WhatsApp'; w.onclick = () => navigator.clipboard.writeText(fill(D.whatsapp, l)).then(() => toast('Mensaje copiado')); bt.append(w); }
+    if (!l.descartado) { const w = document.createElement('button'); w.className = 'btn'; w.textContent = 'Copiar WhatsApp'; w.onclick = () => navigator.clipboard.writeText(waP).then(() => toast('Mensaje copiado')); bt.append(w); }
     c.append(bt);
     return c;
   }
