@@ -274,6 +274,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     campo('Celular', cels.length ? cels.map((k) => a(fmtTel(k), 'tel:+57' + k)) : t('No encontrado'));
     if ((l.fijos || []).length) campo('Fijo', l.fijos.map((k) => a(k, 'tel:' + k)));
     campo('3 ejemplos', (l.ejemplos || []).map((u) => a(u.replace(/^https:\/\//, ''), u)));
+    if (!l.descartado) campo('WhatsApp', t(fill(D.whatsapp, l)));
     c.append(r, e, dl);
     if (l.motivo) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.motivo + ' Ya no se programan seguimientos ni llamadas.'; c.append(p); }
     if (l.notaPerfil) { const p = document.createElement('p'); p.className = 'meta nota'; p.textContent = l.notaPerfil; c.append(p); }
@@ -282,6 +283,7 @@ nav button.on{color:var(--fg);background:#1b1b1a}
     b('Correo', mailto(l, s.envio ? 'seguimiento' : 'envio'), true);
     if (cels[0]) { b('WhatsApp', 'https://wa.me/57' + cels[0] + '?text=' + encodeURIComponent(fill(D.whatsapp, l))); b('Llamar', 'tel:+57' + cels[0]); }
     else if ((l.fijos || [])[0]) b('Llamar', 'tel:' + l.fijos[0]);
+    if (!l.descartado) { const w = document.createElement('button'); w.className = 'btn'; w.textContent = 'Copiar WhatsApp'; w.onclick = () => navigator.clipboard.writeText(fill(D.whatsapp, l)).then(() => toast('Mensaje copiado')); bt.append(w); }
     c.append(bt);
     return c;
   }
